@@ -470,7 +470,7 @@ service cloud.firestore {
         data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
         data.type in ['Herb', 'Vegetable', 'Flower', 'Annual', 'Perennial'] &&
         data.createdAt is timestamp &&
-        (!('status' in data) || data.status in ["Healthy", "Struggling", "Excellent", "Dormant", "Flowering", "Vegetative", "Pending", "Thirsty"]) &&
+        (!('status' in data) || data.status in ["Healthy", "Struggling", "Excellent", "Dormant", "Flowering", "Vegetative", "Pending", "Thirsty", "Harvested"]) &&
         (!('vigorIndex' in data) || data.vigorIndex is number) &&
         (!('daysActive' in data) || data.daysActive is int) &&
         (!('progress' in data) || (data.progress is int && data.progress >= 0 && data.progress <= 100)) &&
