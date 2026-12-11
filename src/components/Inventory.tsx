@@ -7,6 +7,7 @@ import { useFirebase } from '../contexts/FirebaseContext';
 import { useActivePlot } from '../contexts/ActivePlotContext';
 import { db, collection, query, where, onSnapshot, handleFirestoreError, OperationType, addDoc, serverTimestamp, deleteDoc, doc, deleteField, batchDelete } from '../firebase';
 import { getPlantInfo, PLANT_DATABASE } from '../constants/plants';
+import { buildInventoryPlantUpdate } from '../lib/inventoryEdit';
 import { PLANT_PLACEHOLDER } from '../lib/plantImage';
 import { Inhabitant, SpatialPlot, EventLog } from '../types';
 import { calculateVigorIndex } from '../lib/botany';
@@ -154,14 +155,7 @@ export default function Inventory() {
     setIsSaving(true);
     try {
       await updateDoc(doc(db, 'inhabitants', editingPlant.id), {
-        name: editingPlant.name,
-        scientific: editingPlant.scientific || '',
-        type: editingPlant.type,
-        waterFreq: editingPlant.waterFreq,
-        sunExposure: editingPlant.sunExposure,
-        notes: editingPlant.notes || '',
-        plotId: editingPlant.plotId,
-        planterId: editingPlant.planterId,
+        ...buildInventoryPlantUpdate(editingPlant),
         updatedAt: serverTimestamp()
       });
       
@@ -173,8 +167,8 @@ export default function Inventory() {
         setIsSaving(false);
       }, 500);
     } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, `inhabitants/${editingPlant.id}`);
       setIsSaving(false);
+      handleFirestoreError(error, OperationType.UPDATE, `inhabitants/${editingPlant.id}`);
     }
   };
 
