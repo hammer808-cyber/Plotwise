@@ -168,7 +168,7 @@ service cloud.firestore {
     //   - plotId: string (optional) - Plot ID
     //   - task: string (required) - Task description
     //   - completed: bool (required) - Completion status
-    //   - frequency: string (optional) - Daily/Weekly
+    //   - frequency: string (optional) - Daily/Weekly/Bi-weekly
     //   - createdAt: timestamp (required) - Creation date
     //
     // Collection: expenses
@@ -324,7 +324,7 @@ service cloud.firestore {
         (!('plotId' in data) || (data.plotId == null || data.plotId is string)) &&
         (!('plantId' in data) || (data.plantId == null || data.plantId is string)) &&
         (!('plantName' in data) || (data.plantName == null || data.plantName is string)) &&
-        (!('frequency' in data) || data.frequency in ['Daily', 'Weekly']);
+        (!('frequency' in data) || data.frequency in ['Daily', 'Weekly', 'Bi-weekly']);
     }
 
     function isValidTaskHistory(data) {
