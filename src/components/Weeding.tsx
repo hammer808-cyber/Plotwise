@@ -31,6 +31,7 @@ import { format, subDays, isWithinInterval, startOfDay, endOfDay, subMonths } fr
 import { useFirebase } from '../contexts/FirebaseContext';
 import { useActivePlot } from '../contexts/ActivePlotContext';
 import { logEvent } from '../services/eventService';
+import { weedingRecordsToDelete } from '../lib/weedingDelete';
 import { 
   db, 
   collection, 
@@ -39,6 +40,7 @@ import {
   onSnapshot, 
   deleteDoc, 
   doc, 
+  getDocs,
   handleFirestoreError, 
   OperationType,
   serverTimestamp,
@@ -181,10 +183,45 @@ export default function Weeding() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this weeding record?')) return;
+    // The list is a global_events query. Passing that id to weeding_events
+    // deletes a document that is not there, rules deny it, and the row stays.
+    const event = events.find((e) => e.id === id);
+    const targets = weedingRecordsToDelete({
+      id,
+      sourceId: event?.sourceId,
+      sourceCategory: event?.sourceCategory,
+    });
     try {
-      await deleteDoc(doc(db, 'weeding_events', id));
+      for (const target of targets) {
+        try {
+          await deleteDoc(doc(db, target.collection, target.id));
+        } catch (error) {
+          // The row on screen is the global event. A missing category copy
+          // must not make a successful list delete look like a failure.
+          if (target.collection === 'global_events') throw error;
+        }
+      }
+      const sourceId = event?.sourceId;
+      if (user && typeof sourceId === 'string' && sourceId.length > 0) {
+        try {
+          const calSnap = await getDocs(query(
+            collection(db, 'calendar_events'),
+            where('ownerUid', '==', user.uid),
+            where('sourceId', '==', sourceId),
+          ));
+          await Promise.all(calSnap.docs.map((d) => deleteDoc(d.ref)));
+        } catch {
+          // Calendar copy is secondary. The weeding list row is already gone.
+        }
+      }
+      toast.success('Weeding record deleted');
     } catch (error) {
-      handleFirestoreError(error, OperationType.DELETE, `weeding_events/${id}`);
+      toast.error('Could not delete that weeding record.');
+      try {
+        handleFirestoreError(error, OperationType.DELETE, `global_events/${id}`);
+      } catch {
+        // handleFirestoreError logs and rethrows; the toast already told the gardener.
+      }
     }
   };
 
