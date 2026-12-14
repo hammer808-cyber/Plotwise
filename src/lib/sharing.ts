@@ -8,6 +8,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { leavePlotPatch } from './plotMembership';
 
 /**
  * Plot sharing via invite codes.
@@ -104,19 +105,15 @@ export async function joinPlotWithCode(
   return { plotId: invite.plotId, plotName };
 }
 
-/** Leave a shared plot (removes only yourself). */
+/**
+ * Leave a shared plot, or remove one collaborator (owner).
+ * Field transforms only — see leavePlotPatch. Does not read the member
+ * lists first, so it cannot write a stale snapshot back.
+ */
 export async function leaveSharedPlot(plotId: string, uid: string): Promise<void> {
   const plotRef = doc(db, 'spatial_plots', plotId);
-  const snap = await getDoc(plotRef);
-  if (!snap.exists()) return;
-  const plot = snap.data() as { collaboratorUids?: string[]; collaboratorNames?: Record<string, string> };
-  const names = { ...(plot.collaboratorNames || {}) };
-  delete names[uid];
   try {
-    await updateDoc(plotRef, {
-      collaboratorUids: (plot.collaboratorUids || []).filter((id) => id !== uid),
-      collaboratorNames: names,
-    });
+    await updateDoc(plotRef, leavePlotPatch(uid));
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `spatial_plots/${plotId}`);
     throw error;
