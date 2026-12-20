@@ -388,8 +388,11 @@ service cloud.firestore {
     }
 
     function isValidPlanter(data) {
+      // NOTE: ownerUid == request.auth.uid is NOT checked here — it is
+      // enforced explicitly on create, while updates allow collaborators
+      // and the plot owner to garden beds they do not personally own.
       return hasRequiredFields(['ownerUid', 'name', 'gridPosition', 'size', 'createdAt']) &&
-        data.ownerUid == request.auth.uid &&
+        data.ownerUid is string &&
         data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
         data.gridPosition is map && data.gridPosition.x is int && data.gridPosition.y is int &&
         data.size is map && data.size.w is int && data.size.h is int &&
