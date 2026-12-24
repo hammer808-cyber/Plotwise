@@ -29,3 +29,21 @@ export function findFreeSpot(
   }
   return null;
 }
+
+/**
+ * First free cell for a duplicate. The source bed occupies space too —
+ * callers often omit it from siblingBeds, and skipping it stacked the
+ * copy on top of the original (especially the origin bed).
+ */
+export function pickDuplicateSpot(
+  bed: PlacedRect,
+  siblingBeds: PlacedRect[],
+  cols: number,
+  rows: number
+): { x: number; y: number } | null {
+  const occupied: PlacedRect[] = [
+    ...siblingBeds.filter((b) => b.gridPosition && b.size),
+    { gridPosition: bed.gridPosition, size: bed.size },
+  ];
+  return findFreeSpot(occupied, bed.size.w, bed.size.h, cols, rows);
+}

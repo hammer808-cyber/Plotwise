@@ -2,6 +2,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import type { Inhabitant } from '../types';
 import type { BedLike } from '../components/BedEditModal';
+import { pickDuplicateSpot } from './bedPlacement';
 
 export interface DuplicatableBed extends BedLike {
   plotId: string | null;
@@ -13,13 +14,6 @@ export interface DuplicateResult {
   id: string;
   name: string;
   plantsCopied: number;
-}
-
-function rectsOverlap(
-  ax: number, ay: number, aw: number, ah: number,
-  bx: number, by: number, bw: number, bh: number
-) {
-  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
 function uniqueCopyName(base: string, taken: Set<string>): string {
@@ -55,20 +49,11 @@ export async function duplicateBed(opts: {
   if (standalone || !bed.plotId) {
     spot = { x: 0, y: 0 };
   } else {
-    for (let y = 0; y <= plotRows - h && !spot; y++) {
-      for (let x = 0; x <= plotCols - w && !spot; x++) {
-        const hit = siblingBeds.some(
-          (b) =>
-            b.id !== bed.id &&
-            rectsOverlap(x, y, w, h, b.gridPosition.x, b.gridPosition.y, b.size.w, b.size.h)
-        );
-        if (!hit) spot = { x, y };
-      }
-    }
+    spot = pickDuplicateSpot(bed, siblingBeds, plotCols, plotRows);
   }
   if (!spot) return null;
 
-  const taken = new Set(siblingBeds.map((b) => b.name));
+  const taken = new Set([...siblingBeds.map((b) => b.name), bed.name || 'Bed']);
   const name = uniqueCopyName(bed.name || 'Bed', taken);
 
   const bedRef = await addDoc(collection(db, 'planters'), {
